@@ -362,5 +362,4 @@ export {
   radiusTokens as radius,
   breakpointTokens as breakpoints,
   shadowTokens as shadows,
-  accessibilityRequirements,
 };

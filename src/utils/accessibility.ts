@@ -429,12 +429,3 @@ export const initializeAccessibility = () => {
   }
 };
 
-// Export all utilities
-export {
-  FocusManager,
-  AriaUtils,
-  KeyboardNavigation,
-  ScreenReaderUtils,
-  TouchAccessibility,
-  MotionUtils
-};
