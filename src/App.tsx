@@ -14,8 +14,11 @@ import { Dock, DockIcon, DockItem, DockLabel } from './components/ui/dock';
 import { Home, History, Video as VideoCall, Info, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { TranslationHistoryDropdown } from './components/ui/TranslationHistoryDropdown';
+import { MobileNavigation } from './components/ui/MobileNavigation';
 import { initializePreferencesFromStorage } from './utils/preferences';
 import { updatePreferences } from './store/slices/userSlice';
+import ErrorBoundary from './components/ErrorBoundary';
+import { initializeAccessibility } from './utils/accessibility';
 
 const AppContent: React.FC = () => {
   const [showSettingsPanel, setShowSettingsPanel] = useState(false);
@@ -27,14 +30,11 @@ const AppContent: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   
-  // Debug logging
-  console.log('App rendered', { loading, authError, isAuthenticated, currentUser: !!currentUser });
   
   // Force show login after 3 seconds if still loading
   useEffect(() => {
     const forceTimeout = setTimeout(() => {
       if (loading && !isAuthenticated) {
-        console.warn('🚨 Forcing login page due to extended loading - failsafe activated');
         setForceShowLogin(true);
       }
     }, 3000);
@@ -45,7 +45,6 @@ const AppContent: React.FC = () => {
   // Additional failsafe - force navigate to login if we're stuck
   useEffect(() => {
     if (forceShowLogin && !isAuthenticated) {
-      console.warn('🚨 Failsafe navigation to /login');
       navigate('/login');
     }
   }, [forceShowLogin, navigate, isAuthenticated]);
@@ -61,6 +60,11 @@ const AppContent: React.FC = () => {
       dispatch(updatePreferences(storedPreferences));
     }
   }, [dispatch, currentUser]);
+
+  // Initialize accessibility features
+  useEffect(() => {
+    initializeAccessibility();
+  }, []);
 
   // Keyboard navigation
   useEffect(() => {
@@ -218,6 +222,12 @@ const AppContent: React.FC = () => {
           </>
         )}
 
+        {/* Mobile Navigation */}
+        <MobileNavigation
+          onSettingsClick={() => setShowSettingsPanel(true)}
+          onHistoryClick={() => setShowHistoryDropdown(true)}
+        />
+
         {/* Always show toast notifications */}
         <Toast />
       </div>
@@ -226,11 +236,15 @@ const AppContent: React.FC = () => {
 
 function App() {
   return (
-    <Provider store={store}>
-      <BrowserRouter>
-        <AppContent />
-      </BrowserRouter>
-    </Provider>
+    <ErrorBoundary>
+      <Provider store={store}>
+        <BrowserRouter>
+          <ErrorBoundary>
+            <AppContent />
+          </ErrorBoundary>
+        </BrowserRouter>
+      </Provider>
+    </ErrorBoundary>
   );
 }
 

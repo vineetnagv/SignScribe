@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { Eye, EyeOff, Mail, Lock, User, Loader2, ArrowLeft, Shield, ShieldCheck, Accessibility } from 'lucide-react';
+import { AriaUtils, ScreenReaderUtils } from '../utils/accessibility';
 import { GradientButton } from '../components/ui/gradient-button';
 import { SignScribeLogo } from '../components/ui/SignScribeLogo';
 import { AuthMarketingPanel } from '../components/auth/AuthMarketingPanel';
@@ -37,10 +38,16 @@ export const SignUp: React.FC = () => {
 
   const onSubmit = async (data: SignUpForm) => {
     if (!meetsMinimumRequirements(data.password)) {
+      ScreenReaderUtils.announceValidationError('Password', 'Password does not meet minimum requirements');
       return;
     }
+
+    ScreenReaderUtils.announceLoading('Creating account, please wait');
     const result = await signUp(data.email, data.password, data.fullName);
+    ScreenReaderUtils.clearLoading();
+
     if (result.data && !result.error) {
+      ScreenReaderUtils.announceSuccess('Account created successfully. Redirecting to dashboard.');
       navigate('/dashboard');
     }
   };
@@ -90,20 +97,34 @@ export const SignUp: React.FC = () => {
 
           {/* Error message */}
           {error && (
-            <div className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
+            <div
+              className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4"
+              role="alert"
+              aria-live="assertive"
+            >
               <p className="text-red-700 dark:text-red-300 text-sm">{error}</p>
             </div>
           )}
 
           {/* Sign Up form */}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="space-y-6"
+            role="form"
+            aria-labelledby="signup-form-title"
+            noValidate
+          >
+            <h3 id="signup-form-title" className="sr-only">Sign Up Form</h3>
             {/* Full Name field */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label
+                htmlFor="fullname-input"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
                 Full Name
               </label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 dark:text-gray-500" />
+                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                 <input
                   {...register('fullName', {
                     required: 'Full name is required',
@@ -112,24 +133,38 @@ export const SignUp: React.FC = () => {
                       message: 'Name must be at least 2 characters',
                     },
                   })}
+                  id="fullname-input"
                   type="text"
                   autoComplete="name"
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                   placeholder="Enter your full name"
+                  aria-describedby={errors.fullName ? 'fullname-error' : undefined}
+                  aria-invalid={errors.fullName ? 'true' : 'false'}
+                  aria-required="true"
                 />
               </div>
               {errors.fullName && (
-                <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.fullName.message}</p>
+                <p
+                  id="fullname-error"
+                  className="mt-2 text-sm text-red-600 dark:text-red-400"
+                  role="alert"
+                  aria-live="polite"
+                >
+                  {errors.fullName.message}
+                </p>
               )}
             </div>
 
             {/* Email field */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label
+                htmlFor="email-input"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
                 Email address
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 dark:text-gray-500" />
+                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                 <input
                   {...register('email', {
                     required: 'Email is required',
@@ -138,77 +173,122 @@ export const SignUp: React.FC = () => {
                       message: 'Invalid email address',
                     },
                   })}
+                  id="email-input"
                   type="email"
                   autoComplete="email"
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                   placeholder="Enter your email"
+                  aria-describedby={errors.email ? 'email-error' : undefined}
+                  aria-invalid={errors.email ? 'true' : 'false'}
+                  aria-required="true"
                 />
               </div>
               {errors.email && (
-                <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.email.message}</p>
+                <p
+                  id="email-error"
+                  className="mt-2 text-sm text-red-600 dark:text-red-400"
+                  role="alert"
+                  aria-live="polite"
+                >
+                  {errors.email.message}
+                </p>
               )}
             </div>
 
             {/* Password field */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label
+                htmlFor="password-input"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 dark:text-gray-500" />
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                 <input
                   {...register('password', {
                     required: 'Password is required',
                     validate: value => meetsMinimumRequirements(value) || 'Password must meet minimum requirements',
                   })}
+                  id="password-input"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   className="w-full pl-10 pr-12 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                   placeholder="Create a password"
+                  aria-describedby={`password-requirements ${errors.password ? 'password-error' : ''}`.trim()}
+                  aria-invalid={errors.password ? 'true' : 'false'}
+                  aria-required="true"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
                 >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
                 </button>
               </div>
               {errors.password && (
-                <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.password.message}</p>
+                <p
+                  id="password-error"
+                  className="mt-2 text-sm text-red-600 dark:text-red-400"
+                  role="alert"
+                  aria-live="polite"
+                >
+                  {errors.password.message}
+                </p>
               )}
-              
+
               {/* Password Strength Indicator */}
-              <PasswordStrengthIndicator password={password} showRequirements={true} />
+              <div id="password-requirements">
+                <PasswordStrengthIndicator password={password} showRequirements={true} />
+              </div>
             </div>
 
             {/* Confirm Password field */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label
+                htmlFor="confirm-password-input"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
                 Confirm Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 dark:text-gray-500" />
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                 <input
                   {...register('confirmPassword', {
                     required: 'Please confirm your password',
                     validate: value => value === password || 'Passwords do not match',
                   })}
+                  id="confirm-password-input"
                   type={showConfirmPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   className="w-full pl-10 pr-12 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
                   placeholder="Confirm your password"
+                  aria-describedby={errors.confirmPassword ? 'confirm-password-error' : undefined}
+                  aria-invalid={errors.confirmPassword ? 'true' : 'false'}
+                  aria-required="true"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  aria-pressed={showConfirmPassword}
                 >
-                  {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  {showConfirmPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
                 </button>
               </div>
               {errors.confirmPassword && (
-                <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors.confirmPassword.message}</p>
+                <p
+                  id="confirm-password-error"
+                  className="mt-2 text-sm text-red-600 dark:text-red-400"
+                  role="alert"
+                  aria-live="polite"
+                >
+                  {errors.confirmPassword.message}
+                </p>
               )}
             </div>
 
@@ -268,16 +348,16 @@ export const SignUp: React.FC = () => {
           {/* Trust indicators */}
           <div className="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-center space-x-6 text-xs text-gray-500 dark:text-gray-400">
-              <span className="flex items-center space-x-1">
-                <Shield className="h-3 w-3" />
+              <span className="flex items-center space-x-1 touch-target-parent">
+                <Shield className="h-3 w-3" aria-hidden="true" />
                 <span>Secure Registration</span>
               </span>
-              <span className="flex items-center space-x-1">
-                <ShieldCheck className="h-3 w-3" />
+              <span className="flex items-center space-x-1 touch-target-parent">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                 <span>Privacy Protected</span>
               </span>
-              <span className="flex items-center space-x-1">
-                <Accessibility className="h-3 w-3" />
+              <span className="flex items-center space-x-1 touch-target-parent">
+                <Accessibility className="h-3 w-3" aria-hidden="true" />
                 <span>Accessible</span>
               </span>
             </div>

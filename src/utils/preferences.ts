@@ -49,7 +49,6 @@ export const savePreferencesToSupabase = async (
       throw error;
     }
 
-    console.log('Preferences saved to Supabase successfully');
   } catch (error) {
     console.error('Error saving preferences to Supabase:', error);
     // Don't throw - fall back to localStorage only

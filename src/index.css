@@ -28,6 +28,191 @@ body {
   --border: #374151;
 }
 
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  :root {
+    --primary: #0000ff;
+    --secondary: #8000ff;
+    --accent: #ff0080;
+    --background: #ffffff;
+    --surface: #ffffff;
+    --text-primary: #000000;
+    --text-secondary: #000000;
+    --border: #000000;
+  }
+
+  .dark {
+    --background: #000000;
+    --surface: #000000;
+    --text-primary: #ffffff;
+    --text-secondary: #ffffff;
+    --border: #ffffff;
+  }
+
+  /* Ensure all buttons have strong borders in high contrast */
+  button, [role="button"] {
+    border: 2px solid currentColor !important;
+  }
+
+  /* Ensure all links are underlined */
+  a {
+    text-decoration: underline !important;
+  }
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Disable parallax and transform animations */
+  .parallax {
+    transform: none !important;
+  }
+
+  /* Replace animations with simple opacity changes */
+  .animate-spin {
+    animation: none !important;
+  }
+
+  .animate-pulse {
+    animation: none !important;
+    opacity: 0.5;
+  }
+
+  .animate-bounce {
+    animation: none !important;
+  }
+}
+
+/* Screen Reader Only Content */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skip Links */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 6px;
+  background: var(--primary);
+  color: white;
+  padding: 8px 16px;
+  text-decoration: none;
+  border-radius: 4px;
+  z-index: 1000;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 6px;
+}
+
+/* Focus Indicators */
+*:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* High contrast focus indicators */
+@media (prefers-contrast: high) {
+  *:focus {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+
+/* Touch-friendly hover states */
+.touch-active {
+  background-color: rgba(59, 130, 246, 0.1);
+  transform: scale(0.98);
+}
+
+/* Ensure minimum touch target sizes */
+button,
+[role="button"],
+input[type="checkbox"],
+input[type="radio"],
+a {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Override for small decorative elements that shouldn't meet touch targets */
+.icon-only {
+  min-height: auto;
+  min-width: auto;
+}
+
+/* Specific overrides for very small elements that are decorative */
+.h-2, .w-2,
+.h-3, .w-3 {
+  min-height: auto !important;
+  min-width: auto !important;
+}
+
+/* But ensure their parent containers still meet touch target requirements */
+.touch-target-parent {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Override for text inputs and textareas */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="url"],
+textarea {
+  min-height: 44px;
+  min-width: auto;
+  display: block;
+  width: 100%;
+}
+
+/* Loading state accessibility */
+[aria-busy="true"] {
+  cursor: wait;
+}
+
+/* Hide elements from screen readers but keep visual */
+[aria-hidden="true"] {
+  speak: none;
+}
+
+/* Ensure proper contrast for placeholders */
+::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+@media (prefers-contrast: high) {
+  ::placeholder {
+    opacity: 1;
+    color: var(--text-primary);
+  }
+}
+
 /* Fallback utility classes for CSS custom properties */
 .bg-background {
   background-color: var(--background, #ffffff);
@@ -141,6 +326,7 @@ textarea:focus {
 
 /* Custom slider styles for better accessibility */
 .slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
   appearance: none;
   height: 20px;
   width: 20px;
@@ -152,6 +338,7 @@ textarea:focus {
 }
 
 .slider::-moz-range-thumb {
+  -moz-appearance: none;
   height: 20px;
   width: 20px;
   border-radius: 50%;
@@ -202,7 +389,13 @@ textarea:focus {
   }
 }
 
-/* Custom scrollbar for webkit browsers */
+/* Custom scrollbar for webkit browsers with fallback */
+.custom-scrollbar {
+  /* Modern CSS scrollbar styling (Firefox) */
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f1f5f9;
+}
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
@@ -221,108 +414,132 @@ textarea:focus {
   background: #94a3b8;
 }
 
-/* Gradient Button Styles */
+/* Gradient Button Styles with Progressive Enhancement */
 @layer base {
-  @property --pos-x {
-    syntax: '<percentage>';
-    initial-value: 11.14%;
-    inherits: false;
+  /* CSS Custom Properties with fallbacks for older browsers */
+  :root {
+    --pos-x: 11.14%;
+    --pos-y: 140%;
+    --spread-x: 150%;
+    --spread-y: 180.06%;
+    --color-1: #000;
+    --color-2: #08012c;
+    --color-3: #4e1e40;
+    --color-4: #70464e;
+    --color-5: #88394c;
+    --border-angle: 20deg;
+    --border-color-1: hsla(340, 75%, 60%, 0.2);
+    --border-color-2: hsla(340, 75%, 40%, 0.75);
+    --stop-1: 37.35%;
+    --stop-2: 61.36%;
+    --stop-3: 78.42%;
+    --stop-4: 89.52%;
+    --stop-5: 100%;
   }
 
-  @property --pos-y {
-    syntax: '<percentage>';
-    initial-value: 140%;
-    inherits: false;
-  }
+  /* CSS Houdini @property for browsers that support it */
+  @supports (background: paint(worklet)) {
+    @property --pos-x {
+      syntax: '<percentage>';
+      initial-value: 11.14%;
+      inherits: false;
+    }
 
-  @property --spread-x {
-    syntax: '<percentage>';
-    initial-value: 150%;
-    inherits: false;
-  }
+    @property --pos-y {
+      syntax: '<percentage>';
+      initial-value: 140%;
+      inherits: false;
+    }
 
-  @property --spread-y {
-    syntax: '<percentage>';
-    initial-value: 180.06%;
-    inherits: false;
-  }
+    @property --spread-x {
+      syntax: '<percentage>';
+      initial-value: 150%;
+      inherits: false;
+    }
 
-  @property --color-1 {
-    syntax: '<color>';
-    initial-value: #000;
-    inherits: false;
-  }
+    @property --spread-y {
+      syntax: '<percentage>';
+      initial-value: 180.06%;
+      inherits: false;
+    }
 
-  @property --color-2 {
-    syntax: '<color>';
-    initial-value: #08012c;
-    inherits: false;
-  }
+    @property --color-1 {
+      syntax: '<color>';
+      initial-value: #000;
+      inherits: false;
+    }
 
-  @property --color-3 {
-    syntax: '<color>';
-    initial-value: #4e1e40;
-    inherits: false;
-  }
+    @property --color-2 {
+      syntax: '<color>';
+      initial-value: #08012c;
+      inherits: false;
+    }
 
-  @property --color-4 {
-    syntax: '<color>';
-    initial-value: #70464e;
-    inherits: false;
-  }
+    @property --color-3 {
+      syntax: '<color>';
+      initial-value: #4e1e40;
+      inherits: false;
+    }
 
-  @property --color-5 {
-    syntax: '<color>';
-    initial-value: #88394c;
-    inherits: false;
-  }
+    @property --color-4 {
+      syntax: '<color>';
+      initial-value: #70464e;
+      inherits: false;
+    }
 
-  @property --border-angle {
-    syntax: '<angle>';
-    initial-value: 20deg;
-    inherits: true;
-  }
+    @property --color-5 {
+      syntax: '<color>';
+      initial-value: #88394c;
+      inherits: false;
+    }
 
-  @property --border-color-1 {
-    syntax: '<color>';
-    initial-value: hsla(340, 75%, 60%, 0.2);
-    inherits: true;
-  }
+    @property --border-angle {
+      syntax: '<angle>';
+      initial-value: 20deg;
+      inherits: true;
+    }
 
-  @property --border-color-2 {
-    syntax: '<color>';
-    initial-value: hsla(340, 75%, 40%, 0.75);
-    inherits: true;
-  }
+    @property --border-color-1 {
+      syntax: '<color>';
+      initial-value: hsla(340, 75%, 60%, 0.2);
+      inherits: true;
+    }
 
-  @property --stop-1 {
-    syntax: '<percentage>';
-    initial-value: 37.35%;
-    inherits: false;
-  }
+    @property --border-color-2 {
+      syntax: '<color>';
+      initial-value: hsla(340, 75%, 40%, 0.75);
+      inherits: true;
+    }
 
-  @property --stop-2 {
-    syntax: '<percentage>';
-    initial-value: 61.36%;
-    inherits: false;
-  }
+    @property --stop-1 {
+      syntax: '<percentage>';
+      initial-value: 37.35%;
+      inherits: false;
+    }
 
-  @property --stop-3 {
-    syntax: '<percentage>';
-    initial-value: 78.42%;
-    inherits: false;
-  }
+    @property --stop-2 {
+      syntax: '<percentage>';
+      initial-value: 61.36%;
+      inherits: false;
+    }
 
-  @property --stop-4 {
-    syntax: '<percentage>';
-    initial-value: 89.52%;
-    inherits: false;
-  }
+    @property --stop-3 {
+      syntax: '<percentage>';
+      initial-value: 78.42%;
+      inherits: false;
+    }
 
-  @property --stop-5 {
-    syntax: '<percentage>';
-    initial-value: 100%;
-    inherits: false;
+    @property --stop-4 {
+      syntax: '<percentage>';
+      initial-value: 89.52%;
+      inherits: false;
+    }
+
+    @property --stop-5 {
+      syntax: '<percentage>';
+      initial-value: 100%;
+      inherits: false;
+    }
   }
 }
 

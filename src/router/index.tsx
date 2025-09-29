@@ -10,6 +10,7 @@ import { Login } from '../pages/Login';
 import { SignUp } from '../pages/SignUp';
 import { About } from '../pages/About';
 import { VideoChat } from '../pages/VideoChat';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 const ProtectedRoute: React.FC<{ 
   children: React.ReactNode;
@@ -80,42 +81,50 @@ interface AppRouterProps {
 export const AppRouter: React.FC<AppRouterProps> = ({ onSettingsClick }) => {
   return (
     <Routes>
-      <Route path="/" element={<RoleBasedRedirect />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<SignUp />} />
-      <Route 
-        path="/dashboard" 
+      <Route path="/" element={<ErrorBoundary><RoleBasedRedirect /></ErrorBoundary>} />
+      <Route path="/login" element={<ErrorBoundary><Login /></ErrorBoundary>} />
+      <Route path="/signup" element={<ErrorBoundary><SignUp /></ErrorBoundary>} />
+      <Route
+        path="/dashboard"
         element={
-          <ProtectedRoute allowedRoles={['primary_user', 'communication_partner']}>
-            <Dashboard onSettingsClick={onSettingsClick} />
-          </ProtectedRoute>
-        } 
+          <ErrorBoundary>
+            <ProtectedRoute allowedRoles={['primary_user', 'communication_partner']}>
+              <Dashboard onSettingsClick={onSettingsClick} />
+            </ProtectedRoute>
+          </ErrorBoundary>
+        }
       />
-      <Route 
-        path="/educator" 
+      <Route
+        path="/educator"
         element={
-          <ProtectedRoute allowedRoles={['educator']}>
-            <EducatorDashboard />
-          </ProtectedRoute>
-        } 
+          <ErrorBoundary>
+            <ProtectedRoute allowedRoles={['educator']}>
+              <EducatorDashboard />
+            </ProtectedRoute>
+          </ErrorBoundary>
+        }
       />
-      <Route 
-        path="/researcher" 
+      <Route
+        path="/researcher"
         element={
-          <ProtectedRoute allowedRoles={['researcher']}>
-            <ResearcherDashboard />
-          </ProtectedRoute>
-        } 
+          <ErrorBoundary>
+            <ProtectedRoute allowedRoles={['researcher']}>
+              <ResearcherDashboard />
+            </ProtectedRoute>
+          </ErrorBoundary>
+        }
       />
-      <Route path="/general" element={<GeneralDashboard />} />
-      <Route path="/about" element={<About />} />
-      <Route 
-        path="/video-chat" 
+      <Route path="/general" element={<ErrorBoundary><GeneralDashboard /></ErrorBoundary>} />
+      <Route path="/about" element={<ErrorBoundary><About /></ErrorBoundary>} />
+      <Route
+        path="/video-chat"
         element={
-          <ProtectedRoute allowedRoles={['primary_user', 'communication_partner', 'educator']}>
-            <VideoChat />
-          </ProtectedRoute>
-        } 
+          <ErrorBoundary>
+            <ProtectedRoute allowedRoles={['primary_user', 'communication_partner', 'educator']}>
+              <VideoChat />
+            </ProtectedRoute>
+          </ErrorBoundary>
+        }
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

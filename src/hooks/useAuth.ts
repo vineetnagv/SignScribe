@@ -67,31 +67,35 @@ export const useAuth = () => {
         throw error;
       }
 
-      if (!profile) return;
+      if (!profile) {
+        // Profile doesn't exist but no error occurred - this shouldn't happen
+        console.warn('Profile is null but no error occurred');
+        return;
+      }
 
-      const preferences = profile.preferences as Record<string, unknown>;
-      const accessibilitySettings = profile.accessibility_settings as Record<string, unknown>;
+      const preferences = profile.preferences as Record<string, unknown> || {};
+      const accessibilitySettings = profile.accessibility_settings as Record<string, unknown> || {};
 
       dispatch(setUser({
         id: profile.id,
-        name: profile.full_name,
-        email: profile.email,
-        userType: profile.user_type,
+        name: profile.full_name || 'User',
+        email: profile.email || '',
+        userType: profile.user_type || 'primary_user',
         preferences: {
-          fontSize: (preferences?.fontSize as string) || 'medium',
-          theme: (preferences?.theme as string) || 'light',
-          colorblindMode: Boolean(preferences?.colorblindMode) || false,
-          reducedMotion: Boolean(preferences?.reducedMotion) || false,
-          preferredLanguage: (preferences?.interfaceLanguage as string) || 'en',
-          defaultOutputLanguage: (preferences?.defaultOutputLanguage as string) || 'en',
-          interfaceMode: profile.user_type,
+          fontSize: (preferences.fontSize as string) || 'medium',
+          theme: (preferences.theme as string) || 'light',
+          colorblindMode: Boolean(preferences.colorblindMode),
+          reducedMotion: Boolean(preferences.reducedMotion),
+          preferredLanguage: (preferences.interfaceLanguage as string) || 'en',
+          defaultOutputLanguage: (preferences.defaultOutputLanguage as string) || 'en',
+          interfaceMode: profile.user_type || 'primary_user',
         },
         accessibilityNeeds: {
-          screenReaderOptimized: Boolean(accessibilitySettings?.screenReaderOptimized) || false,
-          keyboardNavigationOnly: Boolean(accessibilitySettings?.keyboardNavigationOnly) || false,
-          gestureNavigation: Boolean(accessibilitySettings?.gestureNavigation) || false,
-          vibrationFeedback: Boolean(accessibilitySettings?.vibrationFeedback) || false,
-          visualIndicatorsOnly: Boolean(accessibilitySettings?.visualIndicatorsOnly) || false,
+          screenReaderOptimized: Boolean(accessibilitySettings.screenReaderOptimized),
+          keyboardNavigationOnly: Boolean(accessibilitySettings.keyboardNavigationOnly),
+          gestureNavigation: Boolean(accessibilitySettings.gestureNavigation),
+          vibrationFeedback: Boolean(accessibilitySettings.vibrationFeedback),
+          visualIndicatorsOnly: Boolean(accessibilitySettings.visualIndicatorsOnly),
         },
       }));
     } catch (error) {
@@ -105,71 +109,60 @@ export const useAuth = () => {
 
     const initAuth = async () => {
       try {
-        console.log('🔐 Starting authentication initialization...');
         
         // Add timeout to prevent infinite loading - reduced to 2 seconds
         timeoutId = setTimeout(() => {
-          console.error('❌ Authentication timeout reached after 2 seconds');
           setAuthError('Authentication service timeout - please try again');
           setLoadingState(false);
           // Force dispatch logout to clear any partial state
           dispatch(logout());
         }, 2000);
 
-        console.log('🔐 Attempting to get Supabase session...');
         const { data: { session }, error } = await supabase.auth.getSession();
-        console.log('🔐 Supabase session result:', { session: !!session, error: !!error });
         
         if (error) {
-          console.error('❌ Auth session error:', error);
           setAuthError(`Authentication error: ${error.message}`);
           setLoadingState(false);
           clearTimeout(timeoutId);
           return;
         }
 
-        console.log('🔐 Setting session state...');
         setSession(session);
         
-        // Temporarily bypass user profile fetching to prevent hangs
         if (session?.user) {
-          console.log('✅ User session found, bypassing profile fetch for now');
-          // TODO: Re-enable profile fetching after debugging
-          // await fetchUserProfile(session.user);
-          
-          console.log('🔐 Dispatching minimal user object to Redux...');
-          // Set a minimal user object to prevent auth loops
-          dispatch(setUser({
-            id: session.user.id,
-            name: session.user.email?.split('@')[0] || 'User',
-            email: session.user.email || '',
-            userType: 'primary_user',
-            preferences: {
-              fontSize: 'medium',
-              theme: 'light',
-              colorblindMode: false,
-              reducedMotion: false,
-              preferredLanguage: 'en',
-              defaultOutputLanguage: 'en',
-              interfaceMode: 'primary_user'
-            },
-            accessibilitySettings: {
-              screenReaderOptimized: false,
-              keyboardNavigationOnly: false,
-              gestureNavigation: false,
-              vibrationFeedback: false,
-              visualIndicatorsOnly: false
-            }
-          }));
-          console.log('✅ User object dispatched successfully');
+          try {
+            await fetchUserProfile(session.user);
+          } catch (error) {
+            console.error('Failed to fetch user profile during init:', error);
+            // Set fallback user object if profile fetch fails
+            dispatch(setUser({
+              id: session.user.id,
+              name: session.user.email?.split('@')[0] || 'User',
+              email: session.user.email || '',
+              userType: 'primary_user',
+              preferences: {
+                fontSize: 'medium',
+                theme: 'light',
+                colorblindMode: false,
+                reducedMotion: false,
+                preferredLanguage: 'en',
+                defaultOutputLanguage: 'en',
+                interfaceMode: 'primary_user'
+              },
+              accessibilityNeeds: {
+                screenReaderOptimized: false,
+                keyboardNavigationOnly: false,
+                gestureNavigation: false,
+                vibrationFeedback: false,
+                visualIndicatorsOnly: false
+              }
+            }));
+          }
         } else {
-          console.log('ℹ️ No session found, user not authenticated');
         }
         
-        console.log('🔐 Clearing timeout and setting loading to false...');
         clearTimeout(timeoutId);
         setLoadingState(false);
-        console.log('✅ Authentication initialization completed');
       } catch (error) {
         console.error('Auth initialization error:', error);
         setAuthError('Failed to initialize authentication');
@@ -186,33 +179,34 @@ export const useAuth = () => {
       try {
         setSession(session);
         if (session?.user) {
-          console.log('Auth state change - session found, bypassing profile fetch');
-          // Bypass profile fetching here too to prevent hangs
-          // await fetchUserProfile(session.user);
-          
-          // Set minimal user object
-          dispatch(setUser({
-            id: session.user.id,
-            name: session.user.email?.split('@')[0] || 'User',
-            email: session.user.email || '',
-            userType: 'primary_user',
-            preferences: {
-              fontSize: 'medium',
-              theme: 'light',
-              colorblindMode: false,
-              reducedMotion: false,
-              preferredLanguage: 'en',
-              defaultOutputLanguage: 'en',
-              interfaceMode: 'primary_user'
-            },
-            accessibilitySettings: {
-              screenReaderOptimized: false,
-              keyboardNavigationOnly: false,
-              gestureNavigation: false,
-              vibrationFeedback: false,
-              visualIndicatorsOnly: false
-            }
-          }));
+          try {
+            await fetchUserProfile(session.user);
+          } catch (error) {
+            console.error('Failed to fetch user profile during auth state change:', error);
+            // Set fallback user object if profile fetch fails
+            dispatch(setUser({
+              id: session.user.id,
+              name: session.user.email?.split('@')[0] || 'User',
+              email: session.user.email || '',
+              userType: 'primary_user',
+              preferences: {
+                fontSize: 'medium',
+                theme: 'light',
+                colorblindMode: false,
+                reducedMotion: false,
+                preferredLanguage: 'en',
+                defaultOutputLanguage: 'en',
+                interfaceMode: 'primary_user'
+              },
+              accessibilityNeeds: {
+                screenReaderOptimized: false,
+                keyboardNavigationOnly: false,
+                gestureNavigation: false,
+                vibrationFeedback: false,
+                visualIndicatorsOnly: false
+              }
+            }));
+          }
         } else {
           dispatch(logout());
         }

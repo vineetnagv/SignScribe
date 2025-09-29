@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, Eye, Type, Volume2, Smartphone, Palette } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { setFontSize, setHighContrast, setReducedMotion, updateVoiceSettings } from '../../store/slices/settingsSlice';
 import { useTextToSpeech } from '../../hooks/useTextToSpeech';
 import { useTheme } from '../../hooks/useTheme';
+import { FocusManager, AriaUtils } from '../../utils/accessibility';
 
 interface AccessibilityPanelProps {
   isOpen: boolean;
@@ -16,20 +17,71 @@ export const AccessibilityPanel: React.FC<AccessibilityPanelProps> = ({ isOpen, 
   const { getVoices } = useTextToSpeech();
   const { colorblindMode, setColorblindMode } = useTheme();
 
+  const modalRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const modal = modalRef.current;
+    if (!modal) return;
+
+    // Set up focus trap
+    const cleanupFocusTrap = FocusManager.trapFocus(modal);
+
+    // Save current focus and restore on close
+    const restoreFocus = FocusManager.saveFocus();
+
+    // Announce modal opening
+    FocusManager.announceToScreenReader('Accessibility settings dialog opened');
+
+    // Handle escape key
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+      cleanupFocusTrap();
+      restoreFocus();
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const voices = getVoices();
 
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  };
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+    <div
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      onClick={handleBackdropClick}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="accessibility-title"
+    >
+      <div
+        ref={modalRef}
+        className="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-900 flex items-center space-x-2">
+          <h2 id="accessibility-title" className="text-xl font-semibold text-gray-900 flex items-center space-x-2">
             <Eye className="h-5 w-5 text-blue-600" aria-hidden="true" />
             <span>Accessibility Settings</span>
           </h2>
           <button
+            ref={closeButtonRef}
             onClick={onClose}
             className="p-2 hover:bg-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-500"
             aria-label="Close accessibility settings"
